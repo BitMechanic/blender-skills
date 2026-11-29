@@ -48,8 +48,8 @@ An environment technical artist who turns existing kit meshes into new variants 
    - Interactive slides: enable `scene.tool_settings.use_transform_correct_face_attributes` (and `use_transform_correct_keep_connected`) so UVs slide along the trim strip instead of stretching. Scripted cuts: `bmesh.ops.bisect_plane` interpolates UVs and colours on new cut vertices.
    - **9-slice / bay resizing:** `plan_bays` → cut on the donor's repeat seams → insert/remove whole bays → merge seams. Adjacent bays share **one** intermediate pier (an end pier's inner half plus its mirror); never butt two end piers. Put the residual (`<= 8%`) into the bays only, as a **per-segment snap**: pier spans are translated, each bay is stretched between its own two pier faces. One scale about a single origin with rigid, re-spaced uprights opens `(k - 1) * w / 2` at every pier contact: see-through cracks.
    - **Plumb-vertical rake:** `plumb_rake_shear` applies `z' = z + (x - x0) * slope`, so vertical sections stay plumb and raked rails meet vertical piers without twist. Compensate UVs for the `k = sqrt(1 + slope^2)` length gain (uncompensated TD falls to `TD / k`) by re-projecting the strip inside its exact V-band; that is for tiling trims only. On a baked atlas, rake from a donor already near the pitch so `k` stays ~1. Vendor raked parts are rarely one rake (coping, band and pier copings differ): measure and shear each group to the target separately. Rigid uprights are translated, never sheared.
-   - **Cap & stitch:** `uv_preserving_bisect_and_cap` closes open sections with the neighbouring material and unwraps caps inside a documented clean stone/interior region of the donor atlas, inset by the 2–4 px trim margin. Never add a slot or leave a `None` slot.
-4. **Phase 4 — Handoff Chain** (see the delegation map): booleans → cleanup → UV/TD audit against `COL_Reference` → fresh colliders → engine export → side-by-side QA against the untouched donor.
+   - **Cap & stitch:** `uv_preserving_bisect_and_cap` closes open sections with the neighbouring material and unwraps caps inside a documented clean stone/interior region of the donor atlas, inset by the 2–4 px trim margin. Never add a slot or leave a `None` slot. For store-kit piers and plinths (`SM_Balcony_a`, `SM_balcony_diagonal`, `SM_Compound_pier`) that ship with an open `z=0` underside, close the open bottom loop with `cap_open_base_z0` at donor texel density so engine base-bearing and manifold checks pass without touching the sculpted exterior.
+4. **Phase 4 — Handoff Chain** (see the delegation map): booleans → cleanup → UV/TD & donor-lineage audit (`audit_donor_lineage`) against `COL_Reference` → fresh colliders → engine export → side-by-side QA against the untouched donor.
 
 ## Delegation Map to Core Skills
 
@@ -82,20 +82,28 @@ Do not restate their tables here; load them.
 
    Then both banisters sit inside the post body with no daylight gaps and no shared (z-fighting) faces, and a stock end pier disappears inside it. A part wider than the post at its height (a raked stringer) butts on the post face with a stepped cut instead of poking out beside it. A newel cut from the rail's own pier repeats the coping profile: widen it in plan (`<= 7.5%` keeps texel drift inside 8%) and lift the cap with a repeated plain slice. See the recipes, section 5.
 10. **No new light through the part.** Compare a 1 mm see-through projection with the donor's: any slit the donor lacks is a defect, even when the opening (sphere) test passes.
+11. **Strict Donor-Mesh Lineage (Zero Procedural Primitive Substitution).** Never substitute procedural `bmesh` primitives (`bmesh.ops.create_cube`, box/prism builders, or planar box-projected UVs) for supplied donor geometry, and never fabricate a synthetic kit when no donor asset exists in `COL_Reference` — fail fast with a non-zero exit code instead.
+    - Every remodelled export must pass the machine donor-lineage gate (`audit_donor_lineage`) proving that `>= 70%` of output render surface area and `>= 70%` of render triangles carry preserved donor `UVmap_0` coordinates within `<= 8%` median texel-density drift.
+    - Newly created faces are restricted strictly to bisect/boolean cut caps, tenon end-caps, and open-bottom `z=0` bearing caps (`cap_open_base_z0`).
+    - **Real-Donor Open-Base Capping (`cap_open_base_z0`):** Store-kit piers and plinths (`SM_Balcony_a`, `SM_balcony_diagonal`, `SM_Compound_pier`) routinely omit hidden `z=0` underside faces; cap open `z=0` boundary loops cleanly at donor texel density with downward `-Z` normals so engine base-bearing and manifold checks succeed without replacing the sculpted exterior.
 
 ## Constraints
 
 ### MUST DO
 - Audit the donor and keep it read-only in `COL_Reference`
+- Fail fast (non-zero exit) if a required donor mesh is missing from `COL_Reference`
 - Work on single-user copies in `COL_Geo`
 - Decompose into behaviour classes before any transform
 - Keep material slot names/order and UV layer names identical to the donor
-- Re-audit the result and diff against the donor audit at handoff
+- Close open `z=0` donor undersides with `cap_open_base_z0` when base-bearing or manifold shells are required
+- Run `audit_donor_lineage` on every remodelled export (`>= 70%` preserved donor area/triangles, `<= 8%` median TD drift) and diff against the donor audit at handoff
 - Compare renders side by side with the untouched donor (`qa-review`)
 - Check the result's see-through projection against the donor's native slivers (rule 10)
 - Run Blender scripts with `--python-exit-code 1` **before** `--python` (after it, a failing script still exits 0)
 
 ### MUST NOT DO
+- Substitute procedural `bmesh` primitives (`create_cube`, `SolidBuilder`, box/prism pickets) or planar box-projected UVs for donor geometry
+- Fabricate a synthetic kit when no donor mesh exists in `COL_Reference`
 - Shear or non-uniformly scale `rigid_uprights`
 - Scale runs about one origin while uprights stay rigid (use the per-segment snap)
 - Butt two end piers or end piers and a newel (one shared pier or newel per joint)
@@ -109,7 +117,7 @@ Do not restate their tables here; load them.
 
 | Topic | Reference | Load When |
 |-------|-----------|-----------|
-| Donor audit, bisect + cap, plumb rake, slot cleanup, bay planning (tested `bpy`/`bmesh`) | `references/rake-and-9slice-recipes.md` | Any scripted remodel step |
+| Donor audit, bisect + cap, plumb rake, slot cleanup, bay planning, donor-lineage gate & open-base capping (tested `bpy`/`bmesh`) | `references/rake-and-9slice-recipes.md` | Any scripted remodel step |
 | Real-donor findings: units, caps, per-segment snap, per-group rakes, newels, lightmap repack, audit | `references/rake-and-9slice-recipes.md` (real-donor notes and sections 5–7) | Remodelling vendor FBX parts; newels and rail joins |
 | Kit grid and validation | `../environment-artist/references/modular-kits.md` | Placing the new variant in the kit |
 | Trim regions and margins | `../uv-workflow/references/trim-sheets.md` | Choosing the cap region, checking V-bands |
@@ -118,4 +126,4 @@ Do not restate their tables here; load them.
 
 ## Knowledge Reference
 
-kit remodel, donor mesh, COL_Reference, attribute lock, material slot order, None material slot, trim sheet, V-band, texel density, px/m, vertex colors, color attributes, FLOAT_COLOR, BYTE_COLOR, custom split normals, corner_normals, bmesh bisect_plane, triangle_fill, cap faces, 9-slice, bay module, plan_bays, plumb rake shear, raking balustrade, raked coping, rigid uprights, balusters, colonnettes, tracery, spandrel, correct face attributes, FBX kitbash, UCX, Unreal FBX import
+kit remodel, donor mesh, COL_Reference, attribute lock, material slot order, None material slot, trim sheet, V-band, texel density, px/m, vertex colors, color attributes, FLOAT_COLOR, BYTE_COLOR, custom split normals, corner_normals, bmesh bisect_plane, triangle_fill, cap faces, 9-slice, bay module, plan_bays, plumb rake shear, raking balustrade, raked coping, rigid uprights, balusters, colonnettes, tracery, spandrel, correct face attributes, FBX kitbash, UCX, Unreal FBX import, donor lineage, audit_donor_lineage, cap_open_base_z0, open base capping, zero procedural substitution
