@@ -18,6 +18,7 @@ Extended routing tables for the Blender Director.
 | Reference analysis | blender-director + reference-image-match | reference-analysis-template |
 | Genre / style / world lock | matching genre/style/world/mood skill | production brief |
 | Blockout | blender-modeler / discipline skill | blender-director |
+| Donor intake (remodel an existing kit part; replaces blockout) | kit-part-remodeling | uv-workflow, qa-review |
 | Detail pass | discipline skill | asset-optimization |
 | UV pass | uv-workflow | texture-workflow |
 | Look dev | lookdev + materials | style skill, qa-review |

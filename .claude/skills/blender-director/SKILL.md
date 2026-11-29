@@ -68,6 +68,7 @@ Before any work, determine:
 | Everyday / hero props, kitbash, furniture | prop-artist | materials, uv-workflow, set-dressing, asset-optimization |
 | Cars, ships, aircraft, mechs, transit | vehicle-artist | hard-surface, lod-pipeline, collision-proxy, materials |
 | Buildings, terrain, modular kits | environment-artist | geometry-nodes, procedural-modeling, uv-workflow, scene-assembly |
+| Adapt / resize / rake / remodel existing kit FBX or modular part | kit-part-remodeling | blender-modeler, environment-artist, uv-workflow, collision-proxy, unreal-export, qa-review |
 | Trees, plants, grass, foliage | vegetation-artist | geometry-nodes, environment-artist, lod-pipeline |
 | Human characters, clothing base mesh | character-artist | retopology, rigging, uv-workflow, hair-groom, cloth-sim |
 | Hair, fur, hair cards, groom | hair-groom | character-artist, materials, texture-workflow |
@@ -229,6 +230,14 @@ blender-director → vehicle-artist → lod-pipeline → collision-proxy → mat
 ### Environment Modular Kit
 ```
 blender-director → environment-artist → geometry-nodes → uv-workflow → asset-optimization → export-pipeline
+```
+
+### Kit-Part Remodeling (Modular Variant)
+```
+blender-director → kit-part-remodeling (donor audit → decompose → bay/rake/cap edits)
+  → hard-surface (booleans, if any) → blender-modeler + retopology (cleanup)
+  → uv-workflow (TD/trim audit vs COL_Reference) → collision-proxy → unreal-export|unity-export
+  → qa-review (side by side with the untouched donor)
 ```
 
 ### Game Character
