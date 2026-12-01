@@ -68,7 +68,7 @@ Before any work, determine:
 | Everyday / hero props, kitbash, furniture | prop-artist | materials, uv-workflow, set-dressing, asset-optimization |
 | Cars, ships, aircraft, mechs, transit | vehicle-artist | hard-surface, lod-pipeline, collision-proxy, materials |
 | Buildings, terrain, modular kits | environment-artist | geometry-nodes, procedural-modeling, uv-workflow, scene-assembly |
-| Adapt / resize / rake / remodel existing kit FBX or modular part | kit-part-remodeling | blender-modeler, environment-artist, uv-workflow, collision-proxy, unreal-export, qa-review |
+| Adapt / resize / rake / remodel existing kit FBX or modular part | kit-part-remodeling | blender-modeler, environment-artist, uv-workflow, collision-proxy, unreal-export, qa-review (plus Unreal `UTCKitRemodelingSkill` / `theconstructor://guides/kit-remodeling` when targeting TheConstructor) |
 | Trees, plants, grass, foliage | vegetation-artist | geometry-nodes, environment-artist, lod-pipeline |
 | Human characters, clothing base mesh | character-artist | retopology, rigging, uv-workflow, hair-groom, cloth-sim |
 | Hair, fur, hair cards, groom | hair-groom | character-artist, materials, texture-workflow |
@@ -234,11 +234,15 @@ blender-director → environment-artist → geometry-nodes → uv-workflow → a
 
 ### Kit-Part Remodeling (Modular Variant)
 ```
-blender-director → kit-part-remodeling (donor audit → decompose → bay/rake/cap edits)
+blender-director → kit-part-remodeling (donor audit + reference views → split along loose shells → bay/rake/cap edits
+      → junction pieces sized from the placed rails → handoff audit of UV layers, density and new faces)
   → hard-surface (booleans, if any) → blender-modeler + retopology (cleanup)
   → uv-workflow (TD/trim audit vs COL_Reference) → collision-proxy → unreal-export|unity-export
   → qa-review (side by side with the untouched donor)
 ```
+A remodel makes a kit part fit a new length, rake or junction: steeper parts are re-pitched to the stair, and where the kit allows it one rail is carried round each turn. It does not change what is inside the part: no added bars or infill, no closed or divided openings, no stripped carving. Route a request that needs those to the user, not to a modelling skill. Its Blender checks are pre-checks: the art is judged side by side with the donor, and for an Unreal target the engine's kit preview accepts or refuses the fit.
+
+When targeting an Unreal Engine / **TheConstructor** project, first retrieve the project's native C++ **Kit Part Remodeling** skill via Epic `AgentSkillToolset` (`ListSkills` -> `GetSkills` on `/Script/TheConstructor.TCKitRemodelingSkill`, fallback MCP resource `theconstructor://guides/kit-remodeling`) and read `reference.json` (`remodel_contract`) for authoritative `.uasset` UV, secondary-shader-channel, lightmap, collision, and return contracts before scripting Blender edits.
 
 ### Game Character
 ```
