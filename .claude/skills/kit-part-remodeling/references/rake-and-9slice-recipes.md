@@ -1153,8 +1153,6 @@ Steps the donor itself has (a pier cap that stands above the coping) are the don
 
 ## 8. Junction pieces: newel posts and corners
 
-For a BitConstructor stair order marked `spline_spans_v1`, the flight and landing rails are repeat modules and the newel is a separate rigid part. Read each ordered station’s `newel_base_z_cm` and `newel_height_cm`. Check how the donor plinth, coping and crown meet in the placed kit. The stair planner handles rail trim, repetition and residual pitch.
-
 **Optional sculpted housing.** Use the following recipe when the art brief calls for a deep, proud housing. A Catacomb study used a post 1.07 times the rail depth with its crown 5–6 cm above the coping. Its original end pier reached 9.8 cm from its axis where the coping reached 13.4 cm. Widening the post preserved the full coping section. These figures and the Blender checks below belong to that particular joint.
 
 **Building that housing**
@@ -1162,11 +1160,11 @@ For a BitConstructor stair order marked `spline_spans_v1`, the flight and landin
 2. `required_post_profile(arrivals, centre, half_along)`, with the post's intended axis and half-size, says what a post there must be: the half-width needed at each height, the plan size needed, and the range its top must fall in. Read it before modelling: it shows which heights need the full width (wherever a coping, a string or a pier base enters) and which can stay slender.
 3. Choose the post's tiers to cover that profile. Use the donor's own base and crown where they are wide enough. Where no donor member is wide enough, the post gets a plain shaft at the needed width (`make_plain_shaft`), mapped to the donor's plain surface at the donor's density. Ornament belongs where no rail arrives: below the lowest rail, above the highest coping, and on faces no rail meets. Whatever stands where a rail enters has to be as wide as the rail there.
 4. One crown, made from the donor's crown once. Do not raise a cap by repeating a band of it, and do not stack slices of a plinth.
-5. Run `newel_fit_report(post, arrivals)` with the rails in place. Review its sampled widths, cap height and embed against the commissioned detail. For a donor with a deliberately narrow end, `"vendor_end": True` records that finish on the arrival. The report’s diagnostic labels are local to this optional Blender check. For a spline stair, read the placed spans, posts and outstanding items in Unreal.
+5. Run `newel_fit_report(post, arrivals)` with the rails in place. Review its sampled widths, cap height and embed against the commissioned detail. For a donor with a deliberately narrow end, `"vendor_end": True` records that finish on the arrival. The report’s diagnostic labels are local to this optional Blender check.
 
 A stock end pier that is part of a rail may run into the post only if the post covers it at every height; otherwise cut the rail at the pier's inner face and let the run section meet the post.
 
-**Other commissioned joints.** A vendor may supply mitred corners, level returns or rails that end in a finished leg. Preserve those details when building a separate assembly. Compare cut sections at the lateral position of every bar and curb with `verify_rail_profile_continuity`. Inspect the top and underside in matching views. Cut a rail that already carries a knee on its straight legs. For an ordered spline bay, use the straight or sloping repeat between its two post faces.
+**Other commissioned joints.** A vendor may supply mitred corners, level returns or rails that end in a finished leg. Preserve those details when building a separate assembly. Compare cut sections at the lateral position of every bar and curb with `verify_rail_profile_continuity`. Inspect the top and underside in matching views. Cut a rail that already carries a knee on its straight legs.
 
 ```python
 def _plane_segments(tris, axis, value):
@@ -1323,7 +1321,7 @@ def newel_fit_report(post, arrivals, proud=1.07, cap_range=(5.0, 6.0), min_embed
     above the highest rail contact.
 
     "passed" means every sampled height met the supplied Blender housing criteria. The failure
-    labels identify checks in this helper. Unreal reports the current stair fit in its preview."""
+    labels identify checks in this helper."""
     if not arrivals:
         raise ValueError("newel_fit_report: no arrivals; a post is checked against the rails that meet it")
     pt = world_tris(post)

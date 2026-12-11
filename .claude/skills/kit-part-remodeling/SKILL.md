@@ -40,18 +40,9 @@ If a brief, an order or a checker seems to want something from the right-hand co
 - Remixing parts from imported FBX/GLTF kits into a new modular variant
 - Not for new pieces from scratch: use `environment-artist` + `blender-modeler`
 
-## BitConstructor stair orders and donor materials
+## BitConstructor orders
 
-Start with the approved procedural stair (Mode 1). Its width, rise, going, landings and exposed edges supply the dimensions for the artist. Applying a stone or metal material to the blockout leaves the same flat treads, square edges and blocky rails. If stock pieces fit, use them. Where they miss the dimensions, remodel the closest donor to preserve its nosings, mouldings and relief. A procedural stair body dressed with kit rails is a valid mixed finish.
-
-Read the order’s pinned artist guide and the installed native **Kit Part Remodeling** skill. In Unreal, discover `ListSkills` and `GetSkills` in `AgentSkillToolset` and select `/Script/BitConstructor.BCKitRemodelingSkill`, or read the returned `bitconstructor://guides/kit-remodeling` resource. Use `reference.json` from the donor export for materials, UVs, lightmaps and collision. A `stock_kit_parts` stair prefab can also use remodelled rails and posts.
-
-1. **Use the export that carries every UV channel.** `reference.json` records `exported_source_mesh` and the donor's `render_uv_channels` and `source_uv_channels`. If the FBX in hand has fewer UV layers than `render_uv_channels`, it is the wrong representation: ask for the render-mesh export.
-2. **Name the UV layers from the contract.** Primary layer, lightmap layer (`light_map_coordinate_index`), and each secondary layer a material slot lists under `active_mesh_secondary_uv_channels`. Pass those names to the recipes; they refuse to guess on a mesh with several layers.
-3. **Read the ordered roles.** Under `spline_spans_v1`, return repeatable `StraightGuard` modules for level edges and `SlopingGuard` modules for flights (Unreal kit role `DiagonalGuard`). Each exposed guard bay ends at the faces of independent rigid `NewelPost`s. The vendor rail supplies its own infill. Read retained spans, newels and prefab-integrated sides before choosing which assets to supply.
-4. **Size the post from its station.** In `turning_points`, `newel_centre_cm` and `newel_base_z_cm` locate the seated post in the order frame. `newel_height_cm`, when present, is the height above that base needed to reach the highest incident rail at its trimmed face. Use these stations at exposed ends, turns and changes between flight and level. One reusable post may serve several stations. A missing or short post can appear as a stand-in in Preview.
-5. **Calibrate the rail in slot space.** The repeat runs from X = 0 to `Size.X`, with the walker face at Y = 0 and the walking datum at Z = 0. Map the donor’s axes and pivot with the kit calibration. Record the module’s signed native `Rise` and its hand. Unreal fits whole copies and shears the remaining rise vertically, keeping uprights plumb. A level module can supply a sheared flight fallback. For a newel, map the centre of its base to the slot origin.
-6. **Return and verify the art.** In schema-2 `return.json`, give each guard its ordered `source.usages` (module ID for a rail, station ID for a post) and explicit `origin` of `stock_kit_part`, `remodelled_kit_part` or `procedural_template`, as appropriate. Preserve the donor materials, UV channels and lightmap settings and supply the prepared simple colliders. On an unused kit copy, inspect Preview’s `guard_spans`, `guard_newels` and `guard_outstanding`. After Apply, check the standing rails and posts, collision, materials in Lit view and built construction provenance.
+Open **Kit Part Remodeling** from the artist’s order for the Unreal fit and return requirements. In a connected editor, use `AgentSkillToolset` → `ListSkills` → `GetSkills` for `/Script/BitConstructor.BCKitRemodelingSkill`, or read `bitconstructor://guides/kit-remodeling` on the direct connection. In Blender, use the order dimensions and the donor’s `reference.json` alongside the modelling recipes below.
 
 ## Core Workflow
 
@@ -79,7 +70,7 @@ Read the order’s pinned artist guide and the installed native **Kit Part Remod
    - **Cut ends:** `uv_preserving_bisect_and_cap` with the primary `uv_layer` named and the donor's plain rect, then `pin_plain_secondary_uvs` on the faces it reports. Read `uncapped_cut_edges`: an open section cannot be capped.
    - **Moved vertices:** `capture_affine` before, `apply_affine` after, on faces whose boundary moved while the surface stayed put. Not on faces that were moved as a whole.
 4. **Phase 4 — Junction and bearing pieces**
-   - On a spline stair, level and flight modules stop at the independent newel. Fit the post to the ordered station and check how the vendor’s coping meets it from both directions.
+   - Place the donor rails and post at their commissioned stations and inspect where their plinths, coping and crown meet.
    - If separately commissioned to build a sculpted housing or a mitred corner, use the optional junction recipes in section 8. `required_post_profile` and `newel_fit_report` check the dimensions of that bespoke joint in Blender.
    - A level-topped support under a raked soffit gets an impost block: `verify_column_soffit_bearing`, `make_impost_block`, verify again (section 9).
 5. **Phase 5 — Handoff** (see the delegation map): cleanup → `restore_normals` → lightmap repack (`make_lightmap`) → `audit_donor_lineage` on the working copy and the fit reports → fresh `UBX_`/`UCX_` colliders → engine export carrying the custom normals, read back with `compare_corner_normals` → renders of donor and result at the same cameras, every joint from both sides and straight through the part along its depth, looked at → the list of what was done to each part.
