@@ -1145,7 +1145,7 @@ Method for a raked rail: split the frame at the piers' inner faces (`cut_split`)
 
 Steps the donor itself has (a pier cap that stands above the coping) are the donor's design: run the check on the donor first and compare. The default `max_step` suits parts modelled flush. Where a kit's own modules do not meet flush, butt two donor modules, measure, and pass that as `max_step` (measured on the Brutalist deck rail: 0.11 at one bar and 0.17 at the curb top between two vendor modules).
 
-**Re-pitch to the stair.** A vendor raked part is usually made for one pitch, often 45 degrees. It is taken to the ordered pitch, about 26 to 31 degrees, and brought to the ordered length by its straight legs: the stair is not steepened to suit it.
+**Re-pitch to the stair.** Read the target rise and run from the order. Where a donor needs remodelling, bring its raked members to that pitch and adjust the straight legs to length. Record the returned module’s signed native rise for the spline fitter.
 
 **Bands shear, bars turn.** `plumb_rake_shear` and `shear_about_joint` suit members whose section is read plumb: copings, strings, plinths, the raked top of a wall. A member with a section of its own (a flat bar, a pipe, a moulded handrail) is turned with `bend_run_to_slope`. Measured on a 45 degree vendor rail taken to 26.3 degrees: sheared, a 4.83 flat bar came out 6.13 thick (27 % more) and a round 7.52 pipe became a 9.55 x 7.52 oval; turned, the bar measured 4.86 and the pipe 7.52 x 7.52, the level leg did not move, and the top through the knee was about as smooth as the donor's (largest second difference 0.07 against 0.06). Uprights under a turned leg stay plumb: move each to its new station and slide its top end along its own axis to the rail, with `capture_affine` / `apply_affine`.
 
@@ -1153,53 +1153,20 @@ Steps the donor itself has (a pier cap that stands above the coping) are the don
 
 ## 8. Junction pieces: newel posts and corners
 
-A junction piece is where two parts of the kit meet: a level rail and a flight rail at a newel, two level rails at a corner. Where a kit ships no piece of the size a stair needs (the Catacomb `BALCONY` folder holds straight, raked, broken and tower rails and no post), it is made, and it is sized from the rails it takes, by measurement on the placed parts.
+For a BitConstructor stair order marked `spline_spans_v1`, the flight and landing rails are repeat modules and the newel is a separate rigid part. Read each ordered station’s `newel_base_z_cm` and `newel_height_cm`. Check how the donor plinth, coping and crown meet in the placed kit. The stair planner handles rail trim, repetition and residual pitch.
 
-**The rule (Proud Overlapping Newel Post, approved by the user 29 Nov 2026).** Level and raked rails meet at turns, departures and feet in one shared post, never in two butted end piers. The post is at least 1.07 times as wide in plan as the rails it houses, its top stands 5 to 6 cm above the highest rail top that meets it, and the rails sit inside it with no daylight. The rails keep their full section right up to the post.
+**Optional sculpted housing.** Use the following recipe when the art brief calls for a deep, proud housing. A Catacomb study used a post 1.07 times the rail depth with its crown 5–6 cm above the coping. Its original end pier reached 9.8 cm from its axis where the coping reached 13.4 cm. Widening the post preserved the full coping section. These figures and the Blender checks below belong to that particular joint.
 
-The same joint in measurements, beside what Unreal's kit fitting refuses. Lengths are scene units (cm).
-
-| | The rule | Unreal refuses when |
-|---|---|---|
-| Plan | post at least 1.07 x the rail's depth, measured across the rail: just under 1 each side of a rail 26.8 deep | the post is under 1.07 x the rail part's whole depth (`guard_newel_not_proud_in_plan`). That is the widest point of the rail part anywhere along its length, not only its end |
-| Cap | post top 5 to 6 above the highest rail contact | under 5 above the highest point of any rail inside the post's face (`guard_newel_cap_too_low`). It has no upper limit: 6 is the rule's |
-| No daylight | at every height where the rail enters, the post's face is closed behind the rail's whole width and stands wider than it on each side, read 1.5 to 3 outside the face and along the run; every member the rail carries along its run goes at least 1 inside the face, and nothing of it comes within 1 of the post's axis | `guard_rail_not_housed_in_newel`, `guard_rail_insufficient_socket_embed`, `guard_rail_crosses_newel_centreline`, `guard_rail_protrudes_from_newel_shaft`, `guard_newel_receiving_face_open` |
-| Base | the post stands on a flat face | no flat downward face at its base over 40 % of each plan size (`guard_newel_base_bearing_missing`) |
-
-**What went wrong three times (measured, Catacomb kit, 29-30 Nov 2026).** The balustrade's own end pier was revolved into a square post. That pier is a buttress applied to the face of a continuous rail, not a post: the post built from it stood 9.8 from its axis where the coping it had to take is 13.4, so the first remodel's rail stood proud of its post on both sides. The next two remodels kept the narrow post and cut the rail ends down to thin tenons, which Unreal's housing check accepted at the time; the coping then stopped short of the post with a bare slab between them. Unreal now reads the rail outside the post and refuses that. Size the post to the rails. Do not thin a rail to fit a post.
-
-**Method.**
+**Building that housing**
 1. Place the rails where the stair puts them: each rail's end where it will stand at the junction, at its own height. At a stepped junction one rail arrives a riser above or below the other.
 2. `required_post_profile(arrivals, centre, half_along)`, with the post's intended axis and half-size, says what a post there must be: the half-width needed at each height, the plan size needed, and the range its top must fall in. Read it before modelling: it shows which heights need the full width (wherever a coping, a string or a pier base enters) and which can stay slender.
 3. Choose the post's tiers to cover that profile. Use the donor's own base and crown where they are wide enough. Where no donor member is wide enough, the post gets a plain shaft at the needed width (`make_plain_shaft`), mapped to the donor's plain surface at the donor's density. Ornament belongs where no rail arrives: below the lowest rail, above the highest coping, and on faces no rail meets. Whatever stands where a rail enters has to be as wide as the rail there.
 4. One crown, made from the donor's crown once. Do not raise a cap by repeating a band of it, and do not stack slices of a plinth.
-5. `newel_fit_report(post, arrivals)` on the finished post with the rails in place. Clear every failure before export. Then Unreal's preview accepts or refuses the junction: this report samples heights 0.25 apart along one direction per rail, and Unreal measures the imported meshes exactly.
-
-The report also compares each rail's width where it enters with its typical depth along its run (the median of nine sections, so one wide detail part-way along does not count). An end under nine tenths of that is reported as a thinned rail. If the donor's own end is that narrow, say so with `"vendor_end": True` on that arrival: it quiets this report and nothing else. Unreal measures the part as it is, and refuses a run that is wider than the post or stops short of it behind a narrow end (`guard_rail_protrudes_from_newel_shaft`, `guard_rail_insufficient_socket_embed`); such a part is better carried on by a corner piece, or stood off as the vendor finished it.
+5. Run `newel_fit_report(post, arrivals)` with the rails in place. Review its sampled widths, cap height and embed against the commissioned detail. For a donor with a deliberately narrow end, `"vendor_end": True` records that finish on the arrival. The report’s diagnostic labels are local to this optional Blender check. For a spline stair, read the placed spans, posts and outstanding items in Unreal.
 
 A stock end pier that is part of a rail may run into the post only if the post covers it at every height; otherwise cut the rail at the pier's inner face and let the run section meet the post.
 
-**Every joint is a pair of ends.** Unreal measures what each end of a part is, from its render mesh, and the pair that meets decides the joint. Nothing is declared. Read your parts' ends the same way:
-- *A cut end*: the rail's section reaches a flat end plane, square or mitred, open or capped.
-- *A finished end*: the part closes itself. Its rail turns down into a leg or a loop, is rounded, stops more than 5 before a base that runs on, ends as a capped bar within 30 of its support, or ends in an upright of its own (a leg, or a newel wider than the rail or proud of it). The capped bar is the one finished end that may also be carried on or housed, as a cut end is.
-- *A receiving face*: a side of a post, or the outer face of a part's own end upright.
-
-| The ends that meet | The joint | Unreal holds |
-|---|---|---|
-| cut to cut | carried on: module to module, at a corner piece's arm, or on a mitre | the two sections agree within 0.20 (`guard_end_profiles_do_not_match`) |
-| cut into a post | housed | the proud newel rule above |
-| finished beside finished | stood off | the gap between the two parts at rail height is no more than the order's `max_standoff_gap_cm`, and they do not touch |
-| cut on a finished end's own upright | butted | the faces meet |
-
-A cut end is never left open (`guard_cut_end_dangling`), except against a wall. A finished end is left as the vendor finished it; do not cut it open to force a joint. **Where the kit allows both, carry one rail round the turn**: that is what an order asks for by default (`default_turn_style`).
-
-Check a cut-to-cut joint with `verify_rail_profile_continuity` at each member's lateral position (each bar, the curb), on the top and on the underside. Measured: two vendor deck modules step 0.11 at one bar and 0.17 at the curb top, inside the limit; a vendor corner leg against a vendor straight module steps 0.13 at the bars and 1.6 at the curb top, so that corner meets the straight only once its curb has the straight's section; a stair rail with one bar put in line with a deck rail with two bars fails at every bar position, so those two families cannot meet.
-
-**A corner piece** is an L of rail, made from the kit's own corner or from two straight ends mitred at the corner, with the infill left as it is. Both arms end in square cuts of the straight part's section. Put its origin where the two arms' centrelines cross, its base on Z 0, and the arms along +X and +Y. Where a flight meets a landing's edge the stairwell lies inside the angle of the arms and people walk outside it; at a landing's own outer corner (`landing_corner` in the order), where two level rails meet, people walk inside it. Unreal turns the piece to fit and never mirrors it, so a piece with unequal arms or sections needs its other hand as a second part. How long the arm on the flight's side may be follows from where the flight part is cut: a flight's rail hangs beside its flight and a level rail stands on the landing, so `flight arm + how far the cut stands past the riser line - half the level rail's depth` is how far the level rail stands in from the landing's edge, and must come out between 0 and the order's `passage_margin_cm` (`guard_corner_off_landing_edge`). The other arm is as long as the kit's corner makes it, on the landing.
-
-Where the line runs straight on from a flight on to a landing's side edge (a turn of 0 in the order), the flight's rail hangs outside the edge and the level rail stands inside it, so the two are not in one line. Finished ends stand off there; a cut rail is not carried across and a post has nothing to stand on, and that side keeps the blockout's stand-ins.
-
-A part may carry a knee (a flight rail with its level return) or a corner inside it. Cut such a part on its straight legs only.
+**Other commissioned joints.** A vendor may supply mitred corners, level returns or rails that end in a finished leg. Preserve those details when building a separate assembly. Compare cut sections at the lateral position of every bar and curb with `verify_rail_profile_continuity`. Inspect the top and underside in matching views. Cut a rail that already carries a knee on its straight legs. For an ordered spline bay, use the straight or sloping repeat between its two post faces.
 
 ```python
 def _plane_segments(tris, axis, value):
@@ -1274,9 +1241,9 @@ def _rail_at_post(rail, centre, base_z, toward, half_along, z_step):
 
     Heights are above base_z. The part of the rail inside the face is what the post has to house: its
     highest point is the contact height, and `rows` gives, at heights z_step apart, its interval
-    across the rail (t) and its deepest point (s_min). `depth` is the rail's depth overall, which is
-    what Unreal's plan ratio uses; `run_depth` is its typical depth along its run (the median of nine
-    sections), which a single wide detail does not move. `face_z` and `outer_z` are the rail's height
+    across the rail (t) and its deepest point (s_min). `depth` is the whole rail depth used in this
+    housing study. `run_depth` is its typical depth along the run (the median of nine sections).
+    `face_z` and `outer_z` are the rail's height
     range on the face plane and 2 outside it."""
     f = _junction_frame(world_tris(rail), centre, base_z, toward)
     out = {"depth": float(np.ptp(f[..., 1])), "reaches": False, "below_base": False,
@@ -1355,9 +1322,8 @@ def newel_fit_report(post, arrivals, proud=1.07, cap_range=(5.0, 6.0), min_embed
     short of the post's axis. For the post: a flat downward base face, and its top within cap_range
     above the highest rail contact.
 
-    "passed" means none of those failed on the sampled heights. It is a pre-check of what Unreal
-    measures (the failure texts name Unreal's refusal codes), not Unreal's verdict: the kit preview
-    accepts or refuses the junction."""
+    "passed" means every sampled height met the supplied Blender housing criteria. The failure
+    labels identify checks in this helper. Unreal reports the current stair fit in its preview."""
     if not arrivals:
         raise ValueError("newel_fit_report: no arrivals; a post is checked against the rails that meet it")
     pt = world_tris(post)
@@ -1441,10 +1407,8 @@ def newel_fit_report(post, arrivals, proud=1.07, cap_range=(5.0, 6.0), min_embed
         if not checked:
             row["failures"].append("no part of the rail is inside the post below the post's top")
         if narrow and not vendor_end:
-            row["failures"].append("the rail is %.2f wide where it enters and %.2f deep along its run: a rail thinned to "
-                                   "enter a post is a defect, and Unreal refuses it (guard_rail_protrudes_from_newel_shaft, "
-                                   "guard_rail_insufficient_socket_embed). If the donor's own end is this narrow, pass "
-                                   "'vendor_end': True to quiet this report; Unreal measures the part as it is" % (width, r["run_depth"]))
+            row["failures"].append("rail width %.2f at entry and %.2f along the run. If the donor end is deliberately "
+                                   "narrow, set 'vendor_end': True for this housing study." % (width, r["run_depth"]))
         if above:
             row["failures"].append("the rail stands above the post's top over %.2f of height" % (len(above) * z_step))
         if uncovered:
@@ -1466,8 +1430,8 @@ def newel_fit_report(post, arrivals, proud=1.07, cap_range=(5.0, 6.0), min_embed
             out["failures"].append("post top %.2f above the highest rail contact: under %g (guard_newel_cap_too_low)"
                                    % (cap, cap_range[0]))
         elif cap > cap_range[1] + 0.01:
-            out["failures"].append("post top %.2f above the highest rail contact: over the rule's %g (Unreal does not "
-                                   "refuse this)" % (cap, cap_range[1]))
+            out["failures"].append("post top %.2f above the highest rail contact exceeds the requested %g"
+                                   % (cap, cap_range[1]))
     for row in out["arrivals"]:
         row["passed"] = not row["failures"]
     out["passed"] = not out["failures"] and all(row["passed"] for row in out["arrivals"])
@@ -1816,7 +1780,7 @@ Measured overlap after packing on the first Catacomb remodel: 0-1.2 %.
 
 ## 11. `cap_open_base_z0` - close an open underside
 
-Some vendor rails, piers and plinths ship with no underside face (measured on the Catacomb balustrades). Close it only when the underside will be seen, or when the part needs a real face there to sit on (a newel or a support that bears on a landing: Unreal refuses a newel with no flat base face). It is a hidden face. Do not add it, or any other hidden geometry, to change the result of an engine measurement: report the measurement instead. Never replace the sculpted exterior with a box to get a closed base. Pass `uv_layer` by name, and pin the cap's other UV layers afterwards (section 6).
+Some vendor rails, piers and plinths ship with an open underside. Cap it when the underside will show or the brief calls for a finished bearing face. Keep the donor’s sculpted exterior. Pass `uv_layer` by name and pin the other UV layers on the new face afterwards (section 6).
 
 ```python
 def cap_open_base_z0(obj, z_plane=0.0, z_tol=0.5, cap_uv_rect=(0.0, 0.0, 1.0, 1.0),
